@@ -1,0 +1,77 @@
+name: Deploy Backend to Azure
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'backend/**'
+  workflow_dispatch:
+
+env:
+  AZURE_WEBAPP_NAME_BOOKING: booking-service-unique-name
+  AZURE_WEBAPP_NAME_FLEET: fleet-service-unique-name
+  AZURE_WEBAPP_PACKAGE_PATH_BOOKING: './backend/BookingService/publish'
+  AZURE_WEBAPP_PACKAGE_PATH_FLEET: './backend/FleetService/publish'
+  DOTNET_VERSION: '10.0.x'
+
+jobs:
+  build-and-deploy-booking:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Build Booking Service
+        run: |
+          cd backend/BookingService
+          dotnet restore
+          dotnet build --configuration Release --no-restore
+
+      - name: Publish Booking Service
+        run: |
+          cd backend/BookingService
+          dotnet publish --configuration Release --no-build --output ${{ env.AZURE_WEBAPP_PACKAGE_PATH_BOOKING }}
+
+      - name: Deploy to Azure Web App - Booking Service
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ env.AZURE_WEBAPP_NAME_BOOKING }}
+          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE_BOOKING }}
+          package: ${{ env.AZURE_WEBAPP_PACKAGE_PATH_BOOKING }}
+
+  build-and-deploy-fleet:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Build Fleet Service
+        run: |
+          cd backend/FleetService
+          dotnet restore
+          dotnet build --configuration Release --no-restore
+
+      - name: Publish Fleet Service
+        run: |
+          cd backend/FleetService
+          dotnet publish --configuration Release --no-build --output ${{ env.AZURE_WEBAPP_PACKAGE_PATH_FLEET }}
+
+      - name: Deploy to Azure Web App - Fleet Service
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ env.AZURE_WEBAPP_NAME_FLEET }}
+          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE_FLEET }}
+          package: ${{ env.AZURE_WEBAPP_PACKAGE_PATH_FLEET }}
